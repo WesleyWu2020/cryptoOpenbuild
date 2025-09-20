@@ -1,0 +1,58 @@
+HTML文件拆分处理汇总
+==================================================
+
+1. RSI_Cross_Sectional_Factor 因子分析报告 (5组, 5天调仓) - 样本内外分析
+   因子分析文件: rsi_quote_factor_rebalance5d_report_20250920_factor_analysis.html
+   投资组合文件: rsi_quote_factor_rebalance5d_report_20250920_latest_portfolio.html
+   文件哈希: 9e611169033b918f59924a3a93812c28f7843255683f57676a08d55c3369fd1c
+
+2. Alpha41_Geometric_Price 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: alpha41_geometric_price_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: alpha41_geometric_price_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: a9ca2eb02956ffc7ad00dd25935f7e4da619952bdfd337f1593b328af862e145
+
+3. IC_Weighted_Rank 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: ic_weighted_rank_factor_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: ic_weighted_rank_factor_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: d2cc7407ce08978b97b3abc3c322ff47310773d56b265ee06d51f3dcdb7233f8
+
+4. Alpha21 因子分析报告 (5组, 7天调仓) - 样本内外分析
+   因子分析文件: alpha21_rebalance7d_report_20250920_factor_analysis.html
+   投资组合文件: alpha21_rebalance7d_report_20250920_latest_portfolio.html
+   文件哈希: 6a18674fc6b27095f2bac8fdc8141d096684a22aacafdf774b9efa65935e8603
+
+5. Directional_Volatility_20D 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: directional_volatility_20d_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: directional_volatility_20d_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: 836213883c5ad323a3da1dfa69cfc95f962768157712820a70a47fe24005432e
+
+6. Volatility_Efficiency_20D_Rebalance10D 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: volatility_efficiency_20d_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: volatility_efficiency_20d_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: db4dda37bc71c8dbcb01e09f2c093a77f367309949f6632f794959fd423e23f2
+
+7. Alpha42_VWAP_Ratio 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: alpha42_vwap_ratio_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: alpha42_vwap_ratio_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: 3539115bf8ab438f0a9ac8245db84fd12bb5fada75cae5fdd183e6e0b8847076
+
+8. Alpha5_Factor_Relative_Price_VWAP10D 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: alpha5_relative_price_vwap10d_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: alpha5_relative_price_vwap10d_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: e7eee6bff5666ae51f6d7dd64589195258345647a0f2fd1aa905f86fca45b936
+
+9. Alpha41_Geometric_Price 因子分析报告 (5组, 1天调仓) - 样本内外分析
+   因子分析文件: alpha41_geometric_price_rebalance1d_report_20250920_factor_analysis.html
+   投资组合文件: alpha41_geometric_price_rebalance1d_report_20250920_latest_portfolio.html
+   文件哈希: fe24a0f36a7ed39898d1ed6b34ad9fbf813617ab47280e26a5ebe2949141f437
+
+10. Alpha3_Factor_Relative_Price_20D 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: alpha3_relative_price_corr20d_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: alpha3_relative_price_corr20d_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: e80984b3becf53d1bbc1fbd02239a0e76c36dc9e3996b6701305b11af5480f35
+
+11. Volatility_Order_Flow_20D 因子分析报告 (5组, 10天调仓) - 样本内外分析
+   因子分析文件: volatility_order_flow_20d_rebalance10d_report_20250920_factor_analysis.html
+   投资组合文件: volatility_order_flow_20d_rebalance10d_report_20250920_latest_portfolio.html
+   文件哈希: e1589175a9be400e80fcdaf8d9c35c63ab4c96dba951b2bbb7b729c93057ca7a
+

@@ -1,0 +1,32 @@
+{
+  "name": "crypto-factor-paywall",
+  "version": "1.0.0",
+  "description": "Cryptocurrency Factor Analysis Paywall System",
+  "main": "index.js",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:polygon": "hardhat run scripts/deploy.js --network polygon",
+    "deploy:arbitrum": "hardhat run scripts/deploy.js --network arbitrum",
+    "deploy:optimism": "hardhat run scripts/deploy.js --network optimism",
+    "verify": "hardhat verify"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "@openzeppelin/contracts": "^4.9.3",
+    "hardhat": "^2.17.1"
+  },
+  "dependencies": {
+    "ethers": "^5.7.2",
+    "web3": "^1.8.1"
+  },
+  "keywords": [
+    "blockchain",
+    "smart-contracts",
+    "paywall",
+    "cryptocurrency",
+    "factor-analysis"
+  ],
+  "author": "OpenBuild Team",
+  "license": "MIT"
+}

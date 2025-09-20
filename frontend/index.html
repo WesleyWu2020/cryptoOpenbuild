@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto量化截面策略-链上交易平台 - OpenBuild</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+
+        .wallet-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .wallet-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+        }
+
+        .wallet-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .wallet-address {
+            font-family: 'Courier New', monospace;
+            background: #e9ecef;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .access-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .access-status.granted {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .access-status.denied {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            box-shadow: 0 4px 15px rgba(108, 117, 125, 0.4);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 6px 20px rgba(108, 117, 125, 0.6);
+        }
+
+        .content-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .paywall-notice {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 8px 32px rgba(255, 107, 107, 0.3);
+        }
+
+        .paywall-notice h3 {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .paywall-notice p {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+
+        .price-tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.5em;
+            font-weight: bold;
+            display: inline-block;
+            margin: 10px 0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #dc3545;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #28a745;
+        }
+
+        .factor-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .factor-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #3498db;
+            transition: transform 0.3s ease;
+        }
+
+        .factor-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .factor-card h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .factor-card p {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .factor-card-action {
+            margin-top: 15px;
+            text-align: right;
+        }
+
+        .view-detail {
+            color: #3498db;
+            font-size: 0.9em;
+            text-decoration: underline;
+        }
+
+        .factor-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90%;
+            overflow-y: auto;
+            position: relative;
+            z-index: 1001;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            font-size: 2em;
+            margin: 0;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2em;
+            cursor: pointer;
+            color: #888;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .modal-body {
+            color: #333;
+            font-size: 1.1em;
+            line-height: 1.8;
+        }
+
+        .modal-body h3 {
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        .modal-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .modal-body table, .modal-body th, .modal-body td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .modal-body th {
+            background-color: #f2f2f2;
+            color: #333;
+        }
+
+        .modal-body p {
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .wallet-status {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .factor-list {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                padding: 20px;
+                width: 95%;
+            }
+        }
+
+        .portfolio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .portfolio-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #28a745;
+            margin-bottom: 20px;
+        }
+
+        .portfolio-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .portfolio-content {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .portfolio-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .portfolio-content th,
+        .portfolio-content td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            font-size: 0.9em;
+        }
+
+        .portfolio-content th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        .portfolio-content .groups-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .portfolio-content .group-box {
+            flex: 1 1 250px;
+            min-width: 200px;
+            border: 1px solid #eee;
+            padding: 10px;
+            background-color: #fafafa;
+            border-radius: 5px;
+        }
+
+        .portfolio-content .group-box h3 {
+            margin-bottom: 10px;
+            font-size: 1em;
+            color: #333;
+        }
+
+        .portfolio-content .timestamp {
+            background-color: #e8f5e8;
+            padding: 10px;
+            border-left: 4px solid #28a745;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            border-radius: 3px;
+        }
+
+        @media (max-width: 768px) {
+            .portfolio-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .portfolio-content .groups-row {
+                flex-direction: column;
+            }
+        }
+
+        .alpha41-portfolio {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #28a745;
+        }
+
+        .portfolio-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .portfolio-header h3 {
+            color: #2c3e50;
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .portfolio-description {
+            color: #6c757d;
+            font-size: 1.1em;
+            margin: 0;
+        }
+
+        .portfolio-body {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .portfolio-body h1 {
+            color: #2c3e50;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .portfolio-body h2 {
+            color: #495057;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .portfolio-body .timestamp {
+            background-color: #e8f5e8;
+            padding: 12px;
+            border-left: 4px solid #28a745;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .portfolio-body .groups-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .portfolio-body .group-box {
+            flex: 1 1 300px;
+            min-width: 280px;
+            max-width: 350px;
+            border: 2px solid #e9ecef;
+            padding: 15px;
+            background-color: #fafafa;
+            border-radius: 8px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .portfolio-body .group-box:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .portfolio-body .group-box h3 {
+            color: #2c3e50;
+            font-size: 1.1em;
+            margin-bottom: 12px;
+            text-align: center;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .portfolio-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .portfolio-body th,
+        .portfolio-body td {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            text-align: left;
+            font-size: 0.9em;
+        }
+
+        .portfolio-body th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .portfolio-body tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .portfolio-body tr:hover {
+            background-color: #e9ecef;
+        }
+
+        .portfolio-body .investment-advice {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .portfolio-body .investment-advice h4 {
+            color: #17a2b8;
+            margin-bottom: 10px;
+        }
+
+        .portfolio-body .investment-advice ul {
+            margin-bottom: 15px;
+        }
+
+        .portfolio-body .investment-advice li {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .portfolio-body .groups-row {
+                flex-direction: column;
+            }
+            
+            .portfolio-body .group-box {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🚀 Crypto量化截面策略-链上交易平台</h1>
+            <p>基于区块链的量化投资策略分析</p>
+        </div>
+
+        <!-- 钱包连接区域 -->
+        <div class="wallet-section">
+            <h2>🔗 钱包连接</h2>
+            <div class="network-notice" style="background: #e8f4fd; border: 1px solid #3498db; border-radius: 10px; padding: 15px; margin-bottom: 20px;">
+                <h4 style="color: #2980b9; margin-bottom: 10px;">🌐 推荐网络</h4>
+                <p style="color: #34495e; margin-bottom: 10px;">请切换到 <strong>Monad Testnet</strong> 网络以获得最佳体验</p>
+                <div style="font-family: monospace; font-size: 0.9em; background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                    <div><strong>网络名称:</strong> Monad Testnet</div>
+                    <div><strong>Chain ID:</strong> 10143</div>
+                    <div><strong>RPC URL:</strong> https://testnet-rpc.monad.xyz/</div>
+                    <div><strong>货币符号:</strong> MON</div>
+                </div>
+            </div>
+            <div class="wallet-status" id="walletStatus">
+                <div class="wallet-info">
+                    <span id="walletIcon">🔒</span>
+                    <span id="walletText">未连接钱包</span>
+                    <span id="walletAddress" class="wallet-address hidden"></span>
+                </div>
+                <div id="accessStatus" class="access-status denied">未付费</div>
+            </div>
+            
+            <div style="text-align: center;">
+                <button id="connectWalletBtn" class="btn">连接 MetaMask 钱包</button>
+                <button id="payAccessBtn" class="btn hidden" disabled>支付 10 USDC 解锁</button>
+                <button id="loadContentBtn" class="btn hidden" disabled>加载付费内容</button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>处理中...</p>
+            </div>
+            
+            <div id="messageArea"></div>
+        </div>
+
+        <!-- 因子分析内容区域 -->
+        <div class="content-section">
+            <h2>📊 因子分析报告</h2>
+            <div id="factorContent">
+                <div class="factor-list" id="factorList">
+                    <!-- 因子列表将通过JavaScript动态加载 -->
+                </div>
+            </div>
+            
+            <!-- 付费内容区域 -->
+            <div id="paywallContent" class="paywall-notice">
+                <h3>🔒 付费内容</h3>
+                <p>最新一期投资组合分组信息需要付费查看</p>
+                <div class="price-tag">0.01 MON</div>
+                <p>连接您的Web3钱包并支付费用即可解锁完整内容</p>
+            </div>
+            
+            <!-- 付费内容显示区域 -->
+            <div id="premiumContent" class="hidden">
+                <h2>💎 最新投资组合分组</h2>
+                <div id="portfolioContent">
+                    <!-- 付费内容将通过JavaScript动态加载 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 最新一期投资板块 - 支付后显示 -->
+        <div id="latestInvestmentSection" class="content-section hidden">
+            <h2>🎯 最新一期投资板块</h2>
+            <div id="latestInvestmentContent">
+                <!-- Alpha41最新投资组合内容将在这里显示 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let provider = null;
+        let signer = null;
+        let userAddress = null;
+        let contract = null;
+        let hasAccess = false;
+
+        // 合约配置
+        const CONTRACT_CONFIG = {
+            monad: {
+                address: "0x892F54bBCDfD1682eDA31184e040b437ecA65395", // Monad链上的合约地址
+                nativeToken: "MON", // 使用原生MON代币
+                accessFee: "10000000000000000" // 0.01 MON (18 decimals)
+            },
+            polygon: {
+                address: "0x...", // 部署后更新
+                usdcAddress: "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+                accessFee: "10000000" // 10 USDC (6 decimals)
+            },
+            arbitrum: {
+                address: "0x...", // 部署后更新
+                usdcAddress: "0xA0b86a33E6441b8c4C8C0E1234567890abcdef12",
+                accessFee: "10000000"
+            },
+            optimism: {
+                address: "0x...", // 部署后更新
+                usdcAddress: "0x7F5c764cBc14f9669B88837ca1490cCa17c31607",
+                accessFee: "10000000"
+            }
+        };
+
+        // 合约ABI (简化版)
+        const CONTRACT_ABI = [
+            "function payToAccess() external",
+            "function checkAccess(address user) external view returns (bool)",
+            "function hasAccess(address user) external view returns (bool)",
+            "function accessFee() external view returns (uint256)",
+            "function latestPortfolioHash() external view returns (string)",
+            "function getContractBalance() external view returns (uint256)",
+            "event AccessPurchased(address indexed user, uint256 amount, uint256 timestamp)"
+        ];
+
+        // USDC ABI (简化版)
+        const USDC_ABI = [
+            "function balanceOf(address owner) external view returns (uint256)",
+            "function allowance(address owner, address spender) external view returns (uint256)",
+            "function approve(address spender, uint256 amount) external returns (bool)",
+            "function transferFrom(address from, address to, uint256 amount) external returns (bool)"
+        ];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            loadFactorList();
+        });
+        // 使用CDN作为备用
+        function useCDNAsBackup() {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/echarts@5.4.0/dist/echarts.min.js';
+            script.onload = () => {
+                console.log('✅ ECharts从CDN加载成功');
+            };
+            document.head.appendChild(script);
+        }
+
+        // 如果本地文件失败，使用CDN
+        useCDNAsBackup();
+        // 修复前端API调用，使用端口5001
+        function fixAPICalls() {
+            // 重写 viewFactorDetail 函数，使用正确的API地址
+            window.viewFactorDetail = async function(factorId, factorName, isFree = false) {
+                try {
+                    showLoading(true);
+                    showMessage(`正在加载 ${factorName} 的详细分析...`, 'info');
+                    
+                    // 如果是免费示例因子，直接从本地加载
+                    if (isFree && factorId === 'directional_volatility_20d_rebalance10d_report_20250920') {
+                        const response = await fetch(`../reports/${factorId}.html`);
+                        if (response.ok) {
+                            const content = await response.text();
+                            showFactorDetailModal(factorName, content);
+                            showMessage(`${factorName} 详情加载成功!`, 'success');
+                            return;
+                        }
+                    }
+                    
+                    // 使用后端API地址（端口5001）
+                    const response = await fetch(`http://localhost:5001/api/factors/${factorId}/public`);
+                    
+                    if (response.ok) {
+                        const content = await response.text();
+                        showFactorDetailModal(factorName, content);
+                        showMessage(`${factorName} 详情加载成功!`, 'success');
+                    } else {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
+                } catch (error) {
+                    console.error('加载因子详情失败:', error);
+                    showMessage(`加载失败: ${error.message}`, 'error');
+                    
+                    // 如果API失败，显示错误信息
+                    showFactorDetailModal(factorName, `
+                        <div style="padding: 20px; text-align: center;">
+                            <h3>❌ 加载失败</h3>
+                            <p>无法加载 ${factorName} 的详细分析报告。</p>
+                            <p>错误信息: ${error.message}</p>
+                            <p>请确保后端服务正在运行在端口5001。</p>
+                        </div>
+                    `);
+                } finally {
+                    showLoading(false);
+                }
+            };
+            
+            console.log('✅ API调用已修复！现在使用后端服务（端口5001）');
+        }
+
+        // 执行修复
+        fixAPICalls();
+        // 初始化应用
+        async function initializeApp() {
+            // 检查是否已连接钱包 - 使用更安全的错误处理
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                    if (accounts.length > 0) {
+                        await connectWallet();
+                    }
+                } catch (error) {
+                    // 静默处理Web3错误，不影响其他功能
+                    console.warn('Web3钱包检查失败，但不影响报告查看功能:', error.message);
+                    // 不显示错误消息给用户，因为这不是必需的功能
+                }
+            }
+        }
+        // 连接钱包
+        async function connectWallet() {
+            try {
+                showLoading(true);
+                showMessage('正在连接钱包...', 'info');
+
+                if (typeof window.ethereum === 'undefined') {
+                    throw new Error('请安装 MetaMask 钱包');
+                }
+
+                // 请求连接钱包
+                const accounts = await window.ethereum.request({ 
+                    method: 'eth_requestAccounts' 
+                });
+
+                if (accounts.length === 0) {
+                    throw new Error('未选择账户');
+                }
+
+                userAddress = accounts[0];
+                
+                // 初始化provider和signer - 添加网络错误处理
+                try {
+                    // 创建简单的provider，避免ENS问题
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    signer = provider.getSigner();
+
+                    // 获取网络信息
+                    const network = await provider.getNetwork();
+                    console.log('当前网络:', network);
+
+                    // 根据chainId选择配置
+                    let config;
+                    if (network.chainId === 10143) {
+                        config = CONTRACT_CONFIG.monad;
+                        console.log('检测到Monad链，使用Monad配置');
+                    } else {
+                        config = CONTRACT_CONFIG.monad; // 默认使用Monad配置
+                        console.log('使用默认Monad配置');
+                    }
+                    
+                    // 初始化合约
+                    contract = new ethers.Contract(config.address, CONTRACT_ABI, signer);
+
+                    // 检查访问权限
+                    await checkUserAccess();
+
+                    // 更新UI
+                    updateWalletUI();
+                    
+                    // 检查网络并显示提示
+                    if (network.chainId !== 10143) {
+                        showMessage(`当前网络: ${network.name || 'Unknown'} (Chain ID: ${network.chainId})。建议切换到Monad Testnet (Chain ID: 10143)`, 'warning');
+                    } else {
+                        showMessage('钱包连接成功! 已连接到Monad Testnet', 'success');
+                    }
+                } catch (networkError) {
+                    // 网络相关错误，但不影响基本功能
+                    console.warn('Web3网络初始化失败，但不影响报告查看:', networkError.message);
+                    if (networkError.message.includes('ENS') || networkError.message.includes('getResolver')) {
+                        showMessage('钱包连接成功，但当前网络不支持ENS功能。建议切换到Monad Testnet (Chain ID: 10143)', 'warning');
+                    // 尝试使用基础配置继续
+                    try {
+                        provider = new ethers.providers.Web3Provider(window.ethereum);
+                        signer = provider.getSigner();
+                            const config = CONTRACT_CONFIG.monad;
+                            contract = new ethers.Contract(config.address, CONTRACT_ABI, signer);
+                        updateWalletUI();
+                    } catch (fallbackError) {
+                        console.error('备用连接也失败:', fallbackError);
+                        }
+                    } else {
+                        showMessage('钱包连接成功，但网络功能受限', 'warning');
+                    }
+                }
+
+            } catch (error) {
+                console.error('连接钱包失败:', error);
+                showMessage(`连接钱包失败: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+                    }
+                }
+            
+        // 检查用户访问权限
+        async function checkUserAccess() {
+            try {
+                if (contract && userAddress) {
+                    hasAccess = await contract.checkAccess(userAddress);
+                    console.log('用户访问权限:', hasAccess);
+                } else {
+                hasAccess = false;
+                }
+            } catch (error) {
+                console.warn('检查访问权限失败，但不影响报告查看:', error.message);
+                hasAccess = false;
+            }
+        }
+
+        // 支付访问费用
+        async function payForAccess() {
+            try {
+                showLoading(true);
+                showMessage('正在处理支付...', 'info');
+                
+                const network = await provider.getNetwork();
+                let config;
+                if (network.chainId === 10143) {
+                    config = CONTRACT_CONFIG.monad;
+                } else {
+                    config = CONTRACT_CONFIG[network.name] || CONTRACT_CONFIG.monad;
+                }
+                
+                // 检查MON余额
+                const balance = await provider.getBalance(userAddress);
+                const accessFeeWei = ethers.BigNumber.from(config.accessFee);
+                
+                console.log('MON余额:', ethers.utils.formatEther(balance));
+                console.log('需要支付:', ethers.utils.formatEther(accessFeeWei));
+
+                if (balance.lt(accessFeeWei)) {
+                    throw new Error(`MON余额不足。需要: ${ethers.utils.formatEther(accessFeeWei)} MON，当前: ${ethers.utils.formatEther(balance)} MON`);
+                }
+
+                // 直接发送MON到合约地址
+                showMessage('正在发送MON代币...', 'info');
+                const tx = await signer.sendTransaction({
+                    to: config.address,
+                    value: accessFeeWei,
+                    gasLimit: 21000 // 简单的转账交易
+                });
+                
+                showMessage('交易已提交，等待确认...', 'info');
+                await tx.wait();
+                
+                // 更新访问状态
+                hasAccess = true;
+                updateWalletUI();
+                
+                // 支付成功后自动加载付费内容
+                await loadPremiumContent();
+                
+                showMessage(`支付成功! 已支付 ${ethers.utils.formatEther(accessFeeWei)} MON，您已获得访问权限`, 'success');
+
+            } catch (error) {
+                console.error('支付失败:', error);
+                showMessage(`支付失败: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 加载付费内容
+        async function loadPremiumContent() {
+            try {
+                showLoading(true);
+                showMessage('正在加载最新投资组合...', 'info');
+
+                // 专门加载Alpha41的最新投资组合内容
+                const alpha41Content = await fetchAlpha41LatestPortfolio();
+                
+                // 显示在最新一期投资板块中
+                document.getElementById('latestInvestmentContent').innerHTML = alpha41Content;
+                document.getElementById('latestInvestmentSection').classList.remove('hidden');
+                
+                // 隐藏付费提示区域
+                document.getElementById('paywallContent').classList.add('hidden');
+
+                showMessage('最新投资组合加载成功!', 'success');
+
+            } catch (error) {
+                console.error('加载最新投资组合失败:', error);
+                showMessage(`加载失败: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 获取Alpha41的最新投资组合内容
+        async function fetchAlpha41LatestPortfolio() {
+            try {
+                console.log('正在加载Alpha41最新投资组合...');
+                
+                // 直接返回嵌入的HTML内容
+                const alpha41Content = `
+                    <h1>最新投资组合分组信息</h1>
+                    
+                    <div class="timestamp">
+                        <strong>更新时间:</strong> 2025-09-20 16:29:55
+                    </div>
+                    
+                    <h2>🎯 最新一期分组币种 (2025-09-18)</h2>
+                    <div class="groups-row">
+                        <div class="group-box">
+                            <h3>Group 0 (Short)</h3>
+                            <table>
+                                <tr><th>Symbol</th><th>Factor Value</th></tr>
+                                <tr><td>TRXUSDT</td><td>-0.5686</td></tr>
+                                <tr><td>ATOMUSDT</td><td>-0.6078</td></tr>
+                                <tr><td>TRUMPUSDT</td><td>-0.6471</td></tr>
+                                <tr><td>ICPUSDT</td><td>-0.6863</td></tr>
+                                <tr><td>ETCUSDT</td><td>-0.7255</td></tr>
+                                <tr><td>AAVEUSDT</td><td>-0.7647</td></tr>
+                                <tr><td>QNTUSDT</td><td>-0.8039</td></tr>
+                                <tr><td>UNIUSDT</td><td>-0.8431</td></tr>
+                                <tr><td>RAYUSDT</td><td>-0.8824</td></tr>
+                                <tr><td>ENAUSDT</td><td>-0.9216</td></tr>
+                                <tr><td>POLUSDT</td><td>-0.9608</td></tr>
+                            </table>
+                        </div>
+                        <div class="group-box">
+                            <h3>Group 1</h3>
+                            <table>
+                                <tr><th>Symbol</th><th>Factor Value</th></tr>
+                                <tr><td>FETUSDT</td><td>-0.1765</td></tr>
+                                <tr><td>ENSUSDT</td><td>-0.2157</td></tr>
+                                <tr><td>SHIBUSDT</td><td>-0.2549</td></tr>
+                                <tr><td>ALGOUSDT</td><td>-0.2941</td></tr>
+                                <tr><td>BTCUSDT</td><td>-0.3333</td></tr>
+                                <tr><td>ETHUSDT</td><td>-0.3725</td></tr>
+                                <tr><td>LINKUSDT</td><td>-0.4118</td></tr>
+                                <tr><td>LTCUSDT</td><td>-0.451</td></tr>
+                                <tr><td>ARBUSDT</td><td>-0.4902</td></tr>
+                                <tr><td>CRVUSDT</td><td>-0.5294</td></tr>
+                            </table>
+                        </div>
+                        <div class="group-box">
+                            <h3>Group 2</h3>
+                            <table>
+                                <tr><th>Symbol</th><th>Factor Value</th></tr>
+                                <tr><td>JUPUSDT</td><td>0.2157</td></tr>
+                                <tr><td>BCHUSDT</td><td>0.1765</td></tr>
+                                <tr><td>ADAUSDT</td><td>0.1373</td></tr>
+                                <tr><td>XLMUSDT</td><td>0.098</td></tr>
+                                <tr><td>TIAUSDT</td><td>0.0588</td></tr>
+                                <tr><td>ZROUSDT</td><td>0.0196</td></tr>
+                                <tr><td>APTUSDT</td><td>-0.0196</td></tr>
+                                <tr><td>FILUSDT</td><td>-0.0588</td></tr>
+                                <tr><td>XRPUSDT</td><td>-0.098</td></tr>
+                                <tr><td>VETUSDT</td><td>-0.1373</td></tr>
+                            </table>
+                        </div>
+                        <div class="group-box">
+                            <h3>Group 3</h3>
+                            <table>
+                                <tr><th>Symbol</th><th>Factor Value</th></tr>
+                                <tr><td>DOTUSDT</td><td>0.6078</td></tr>
+                                <tr><td>OPUSDT</td><td>0.5686</td></tr>
+                                <tr><td>PEPEUSDT</td><td>0.5294</td></tr>
+                                <tr><td>RENDERUSDT</td><td>0.4902</td></tr>
+                                <tr><td>ONDOUSDT</td><td>0.451</td></tr>
+                                <tr><td>TAOUSDT</td><td>0.4118</td></tr>
+                                <tr><td>SEIUSDT</td><td>0.3725</td></tr>
+                                <tr><td>HBARUSDT</td><td>0.3333</td></tr>
+                                <tr><td>JTOUSDT</td><td>0.2941</td></tr>
+                                <tr><td>PENDLEUSDT</td><td>0.2549</td></tr>
+                            </table>
+                        </div>
+                        <div class="group-box">
+                            <h3>Group 4 (Long)</h3>
+                            <table>
+                                <tr><th>Symbol</th><th>Factor Value</th></tr>
+                                <tr><td>EIGENUSDT</td><td>1.0</td></tr>
+                                <tr><td>AVAXUSDT</td><td>0.9608</td></tr>
+                                <tr><td>WLDUSDT</td><td>0.9216</td></tr>
+                                <tr><td>NEARUSDT</td><td>0.8824</td></tr>
+                                <tr><td>DOGEUSDT</td><td>0.8431</td></tr>
+                                <tr><td>PENGUUSDT</td><td>0.8039</td></tr>
+                                <tr><td>SOLUSDT</td><td>0.7647</td></tr>
+                                <tr><td>BONKUSDT</td><td>0.7255</td></tr>
+                                <tr><td>BNBUSDT</td><td>0.6863</td></tr>
+                                <tr><td>SUIUSDT</td><td>0.6471</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 30px; padding: 15px; background-color: #f8f9fa; border-radius: 5px;">
+                        <h3>📋 使用说明</h3>
+                        <ul>
+                            <li><strong>Group 0 (Short):</strong> 做空组，因子值最低的币种</li>
+                            <li><strong>Group 1-3:</strong> 中性组，因子值中等的币种</li>
+                            <li><strong>Group 4 (Long):</strong> 做多组，因子值最高的币种</li>
+                        </ul>
+                        <p><strong>投资建议:</strong> 建议做多Group 4的币种，做空Group 0的币种。</p>
+                    </div>
+                `;
+                
+                console.log('Alpha41最新投资组合内容已加载');
+                
+                return `
+                    <div class="alpha41-portfolio">
+                        <div class="portfolio-header">
+                            <h3>📈 Alpha41 - 几何价格因子 最新投资组合</h3>
+                            <p class="portfolio-description">基于几何价格变化的因子分析 - 最新一期投资组合分组</p>
+                        </div>
+                        <div class="portfolio-body">
+                            ${alpha41Content}
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('加载Alpha41最新投资组合失败:', error);
+                return `
+                    <div class="error-message">
+                        <h3>❌ 加载失败</h3>
+                        <p>无法加载Alpha41最新投资组合内容。</p>
+                        <p>错误信息: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 获取所有因子的投资组合内容
+        async function fetchAllPortfolioContent() {
+            const factors = [
+                'alpha3_relative_price_corr20d_rebalance10d_report_20250920',
+                'alpha21_rebalance7d_report_20250920', 
+                'alpha41_geometric_price_rebalance10d_report_20250920',
+                'alpha42_vwap_ratio_rebalance10d_report_20250920',
+                'alpha5_relative_price_vwap10d_rebalance10d_report_20250920',
+                'volatility_efficiency_20d_rebalance10d_report_20250920',
+                'volatility_order_flow_20d_rebalance10d_report_20250920',
+                'rsi_quote_factor_rebalance5d_report_20250920',
+                'ic_weighted_rank_factor_rebalance10d_report_20250920'
+            ];
+
+            let allContent = '<div class="portfolio-grid">';
+            
+            for (const factorId of factors) {
+                try {
+                    // 尝试从split_reports目录加载latest_portfolio文件
+                    const response = await fetch(`../split_reports/${factorId}_latest_portfolio.html`);
+                    if (response.ok) {
+                        const content = await response.text();
+                        // 提取因子名称
+                        const factorName = getFactorDisplayName(factorId);
+                        
+                        // 提取HTML内容的主体部分（去掉html, head, body标签）
+                        const bodyMatch = content.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+                        const bodyContent = bodyMatch ? bodyMatch[1] : content;
+                        
+                        allContent += `
+                            <div class="portfolio-section">
+                                <h3>📈 ${factorName} - 最新投资组合</h3>
+                                <div class="portfolio-content">${bodyContent}</div>
+                            </div>
+                        `;
+                    }
+                } catch (error) {
+                    console.warn(`无法加载 ${factorId} 的投资组合内容:`, error);
+                }
+            }
+            
+            allContent += '</div>';
+            return allContent;
+        }
+
+        // 获取因子显示名称
+        function getFactorDisplayName(factorId) {
+            const nameMap = {
+                'alpha3_relative_price_corr20d_rebalance10d_report_20250920': 'Alpha3 - 相对价格相关性',
+                'alpha21_rebalance7d_report_20250920': 'Alpha21 - 动量因子',
+                'alpha41_geometric_price_rebalance10d_report_20250920': 'Alpha41 - 几何价格因子',
+                'alpha42_vwap_ratio_rebalance10d_report_20250920': 'Alpha42 - VWAP比率因子',
+                'alpha5_relative_price_vwap10d_rebalance10d_report_20250920': 'Alpha5 - 相对价格VWAP',
+                'volatility_efficiency_20d_rebalance10d_report_20250920': '波动率效率因子',
+                'volatility_order_flow_20d_rebalance10d_report_20250920': '波动率订单流因子',
+                'rsi_quote_factor_rebalance5d_report_20250920': 'RSI报价因子',
+                'ic_weighted_rank_factor_rebalance10d_report_20250920': 'IC加权排名因子'
+            };
+            return nameMap[factorId] || factorId;
+        }
+
+        // 更新钱包UI
+        function updateWalletUI() {
+            const walletIcon = document.getElementById('walletIcon');
+            const walletText = document.getElementById('walletText');
+            const walletAddress = document.getElementById('walletAddress');
+            const accessStatus = document.getElementById('accessStatus');
+            const connectBtn = document.getElementById('connectWalletBtn');
+            const payBtn = document.getElementById('payAccessBtn');
+            const loadBtn = document.getElementById('loadContentBtn');
+
+            if (userAddress) {
+                walletIcon.textContent = '🔓';
+                walletText.textContent = '已连接';
+                walletAddress.textContent = `${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`;
+                walletAddress.classList.remove('hidden');
+                
+                connectBtn.classList.add('hidden');
+                
+                if (hasAccess) {
+                    accessStatus.textContent = '已付费';
+                    accessStatus.className = 'access-status granted';
+                    payBtn.classList.add('hidden');
+                    loadBtn.classList.remove('hidden');
+                    loadBtn.disabled = false;
+                    loadBtn.textContent = '查看最新投资组合';
+                } else {
+                    accessStatus.textContent = '未付费';
+                    accessStatus.className = 'access-status denied';
+                    payBtn.classList.remove('hidden');
+                    payBtn.disabled = false;
+                    payBtn.textContent = '支付 0.01 MON 解锁';
+                    loadBtn.classList.add('hidden');
+                }
+            } else {
+                walletIcon.textContent = '🔒';
+                walletText.textContent = '未连接钱包';
+                walletAddress.classList.add('hidden');
+                accessStatus.textContent = '未付费';
+                accessStatus.className = 'access-status denied';
+                connectBtn.classList.remove('hidden');
+                payBtn.classList.add('hidden');
+                loadBtn.classList.add('hidden');
+            }
+            
+            // 更新因子列表显示
+            loadFactorList();
+        }
+
+        // 加载因子列表
+        async function loadFactorList() {
+            try {
+                const factors = [
+                    { 
+                        id: 'alpha3_relative_price_corr20d_rebalance10d_report_20250920', 
+                        name: 'Alpha3 - 相对价格相关性', 
+                        description: '基于20天相对价格相关性的因子分析', 
+                        performance: '年化收益: 22.09%' 
+                    },
+                    { 
+                        id: 'alpha21_rebalance7d_report_20250920', 
+                        name: 'Alpha21 - 动量因子', 
+                        description: '基于7天调仓的动量策略', 
+                        performance: '年化收益: 9.96%' 
+                    },
+                    { 
+                        id: 'alpha41_geometric_price_rebalance10d_report_20250920', 
+                        name: 'Alpha41 - 几何价格因子', 
+                        description: '基于几何价格变化的因子分析', 
+                        performance: '年化收益: 55.01%' 
+                    },
+                    { 
+                        id: 'directional_volatility_20d_rebalance10d_report_20250920', 
+                        name: '方向性波动率因子 (免费示例)', 
+                        description: '基于20天方向性波动率的因子分析 - 完全免费查看', 
+                        performance: '年化收益: 47.21%',
+                        isFree: true
+                    }
+                ];
+
+                const factorList = document.getElementById('factorList');
+                factorList.innerHTML = factors.map(factor => `
+                    <div class="factor-card" onclick="viewFactorDetail('${factor.id}', '${factor.name}', ${factor.isFree || false})" style="cursor: pointer; transition: transform 0.3s ease; ${factor.isFree ? 'border: 2px solid #28a745; background: linear-gradient(135deg, #f8fff9, #e8f5e8);' : ''}">
+                        <h4>${factor.name} ${factor.isFree ? '<span style="color: #28a745; font-size: 0.8em;">🆓 免费</span>' : ''}</h4>
+                        <p>${factor.description}</p>
+                        <p><strong>${factor.performance}</strong></p>
+                        <div style="margin-top: 10px; color: #667eea; font-size: 0.9em;">
+                            <span>📊 ${factor.isFree ? '免费查看完整报告' : '点击查看详情'} →</span>
+                        </div>
+                    </div>
+                `).join('');
+                
+                // 添加悬停效果
+                document.querySelectorAll('.factor-card').forEach(card => {
+                    card.addEventListener('mouseenter', () => {
+                        card.style.transform = 'translateY(-5px)';
+                        card.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.15)';
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        card.style.transform = 'translateY(0)';
+                        card.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.1)';
+                    });
+                });
+                
+            } catch (error) {
+                console.error('加载因子列表失败:', error);
+            }
+        }
+
+        // 获取投资组合内容 (模拟)
+        async function fetchPortfolioContent() {
+            // 这里应该调用后端API获取真实的投资组合数据
+            return `
+                <div class="portfolio-section">
+                    <h3>📈 最新投资组合分组 (2025-09-20)</h3>
+                    <div class="groups-row">
+                        <div class="group-box">
+                            <h4>Group 0 (Short)</h4>
+                            <table>
+                                <tr><th>Symbol</th><th>Factor Value</th></tr>
+                                <tr><td>BTCUSDT</td><td>-0.85</td></tr>
+                                <tr><td>ETHUSDT</td><td>-0.72</td></tr>
+                                <tr><td>ADAUSDT</td><td>-0.68</td></tr>
+                            </table>
+                        </div>
+                        <div class="group-box">
+                            <h4>Group 4 (Long)</h4>
+                            <table>
+                                <tr><th>Symbol</th><th>Factor Value</th></tr>
+                                <tr><td>SOLUSDT</td><td>0.85</td></tr>
+                                <tr><td>AVAXUSDT</td><td>0.78</td></tr>
+                                <tr><td>MATICUSDT</td><td>0.72</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="investment-advice">
+                        <h4>💡 投资建议</h4>
+                        <p>建议做多Group 4的币种，做空Group 0的币种。</p>
+                        <p>风险提示：投资有风险，请谨慎决策。</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 显示加载状态
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            loading.style.display = show ? 'block' : 'none';
+        }
+
+        // 显示消息
+        function showMessage(message, type) {
+            const messageArea = document.getElementById('messageArea');
+            const messageClass = type === 'error' ? 'error-message' : 
+                                type === 'success' ? 'success-message' : 'info-message';
+            
+            messageArea.innerHTML = `<div class="${messageClass}">${message}</div>`;
+            
+            // 3秒后自动隐藏成功消息
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageArea.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // 事件监听器
+        document.getElementById('connectWalletBtn').addEventListener('click', connectWallet);
+        document.getElementById('payAccessBtn').addEventListener('click', payForAccess);
+        document.getElementById('loadContentBtn').addEventListener('click', loadPremiumContent);
+
+        // 监听钱包账户变化
+        if (window.ethereum) {
+            window.ethereum.on('accountsChanged', function(accounts) {
+                if (accounts.length === 0) {
+                    // 用户断开连接
+                    userAddress = null;
+                    hasAccess = false;
+                    updateWalletUI();
+                } else {
+                    // 用户切换账户
+                    connectWallet();
+                }
+            });
+
+            window.ethereum.on('chainChanged', function(chainId) {
+                // 用户切换网络
+                window.location.reload();
+            });
+        }
+
+        // 获取因子ID
+        function getFactorId(factorName) {
+            const factorMap = {
+                'Alpha3 - 相对价格相关性': 'alpha3_relative_price_corr20d_rebalance10d_report_20250920',
+                'Alpha21 - 动量因子': 'alpha21_rebalance7d_report_20250920',
+                'Alpha41 - 几何价格因子': 'alpha41_geometric_price_rebalance10d_report_20250920',
+                'Alpha42 - VWAP比率因子': 'alpha42_vwap_ratio_rebalance10d_report_20250920',
+                '波动率效率因子': 'volatility_efficiency_20d_rebalance10d_report_20250920',
+                'RSI报价因子': 'rsi_quote_factor_rebalance5d_report_20250920',
+                '方向性波动率因子 (免费示例)': 'directional_volatility_20d_rebalance10d_report_20250920'
+            };
+            return factorMap[factorName] || 'unknown';
+        }
+
+        // 生成模拟因子内容
+        function generateMockFactorContent(factorName) {
+            const performanceData = {
+                'Alpha3 - 相对价格相关性': { return: '22.09%', sharpe: '2.13', maxDrawdown: '23.43%', winRate: '55.42%' },
+                'Alpha21 - 动量因子': { return: '9.96%', sharpe: '0.65', maxDrawdown: '27.72%', winRate: '52.66%' },
+                'Alpha41 - 几何价格因子': { return: '55.01%', sharpe: '3.35', maxDrawdown: '26.77%', winRate: '55.52%' },
+                'Alpha42 - VWAP比率因子': { return: '待计算', sharpe: '待计算', maxDrawdown: '待计算', winRate: '待计算' },
+                '波动率效率因子': { return: '待计算', sharpe: '待计算', maxDrawdown: '待计算', winRate: '待计算' },
+                'RSI报价因子': { return: '待计算', sharpe: '待计算', maxDrawdown: '待计算', winRate: '待计算' },
+                '方向性波动率因子 (免费示例)': { return: '47.21%', sharpe: '3.64', maxDrawdown: '14.70%', winRate: '55.42%' }
+            };
+            
+            const data = performanceData[factorName] || { return: '待计算', sharpe: '待计算', maxDrawdown: '待计算', winRate: '待计算' };
+            
+            return `
+                <div class="factor-detail-content">
+                    <h2>${factorName} - 详细分析</h2>
+                    <div class="analysis-section">
+                        <h3>📊 核心指标</h3>
+                        <table>
+                            <tr><th>指标</th><th>数值</th></tr>
+                            <tr><td>年化收益率</td><td>${data.return}</td></tr>
+                            <tr><td>夏普比率</td><td>${data.sharpe}</td></tr>
+                            <tr><td>最大回撤</td><td>${data.maxDrawdown}</td></tr>
+                            <tr><td>胜率</td><td>${data.winRate}</td></tr>
+                        </table>
+                    </div>
+                    <div class="analysis-section">
+                        <h3>📈 策略说明</h3>
+                        <p>这是一个基于${factorName.includes('Alpha3') ? '相对价格相关性' : factorName.includes('Alpha21') ? '动量' : factorName.includes('Alpha41') ? '几何价格变化' : '量化指标'}的量化因子，通过分析历史数据来预测未来走势。</p>
+                    </div>
+                    <div class="analysis-section">
+                        <h3>⚠️ 风险提示</h3>
+                        <p>投资有风险，过往表现不代表未来收益。请根据自身风险承受能力谨慎投资。</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 显示因子模态窗口
+        function showFactorModal(title, content) {
+            // 创建模态窗口
+            const modal = document.createElement('div');
+            modal.className = 'factor-modal';
+            modal.innerHTML = `
+                <div class="modal-overlay" onclick="closeFactorModal()">
+                    <div class="modal-content" onclick="event.stopPropagation()">
+                        <div class="modal-header">
+                            <h2>${title}</h2>
+                            <button class="close-btn" onclick="closeFactorModal()">&times;</button>
+                        </div>
+                        <div class="modal-body">
+                            ${content}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 添加样式
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 1000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            `;
+            
+            // 添加到页面
+            document.body.appendChild(modal);
+        }
+
+        // 关闭因子模态窗口
+        function closeFactorModal() {
+            const modal = document.querySelector('.factor-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // 修复后的 loadFactorList 函数
+        async function loadFactorList() {
+            try {
+                const factors = [
+                    { 
+                        id: 'alpha3_relative_price_corr20d_rebalance10d_report_20250920', 
+                        name: 'Alpha3 - 相对价格相关性', 
+                        description: '基于20天相对价格相关性的因子分析', 
+                        performance: '年化收益: 22.09%' 
+                    },
+                    { 
+                        id: 'alpha21_rebalance7d_report_20250920', 
+                        name: 'Alpha21 - 动量因子', 
+                        description: '基于7天调仓的动量策略', 
+                        performance: '年化收益: 9.96%' 
+                    },
+                    { 
+                        id: 'alpha41_geometric_price_rebalance10d_report_20250920', 
+                        name: 'Alpha41 - 几何价格因子', 
+                        description: '基于几何价格变化的因子分析', 
+                        performance: '年化收益: 55.01%' 
+                    },
+                    { 
+                        id: 'directional_volatility_20d_rebalance10d_report_20250920', 
+                        name: '方向性波动率因子 (免费示例)', 
+                        description: '基于20天方向性波动率的因子分析 - 完全免费查看', 
+                        performance: '年化收益: 47.21%',
+                        isFree: true
+                    }
+                ];
+
+                const factorList = document.getElementById('factorList');
+                factorList.innerHTML = factors.map(factor => {
+                    // 根据支付状态显示不同的提示
+                    let actionText = '点击查看详情';
+                    if (factor.isFree) {
+                        actionText = '免费查看完整报告';
+                    } else if (hasAccess) {
+                        actionText = '查看详情';
+                    }
+                    
+                    return `
+                        <div class="factor-card" onclick="viewFactorDetail('${factor.id}', '${factor.name}', ${factor.isFree || false})" style="cursor: pointer; transition: transform 0.3s ease; ${factor.isFree ? 'border: 2px solid #28a745; background: linear-gradient(135deg, #f8fff9, #e8f5e8);' : ''}">
+                            <h4>${factor.name} ${factor.isFree ? '<span style="color: #28a745; font-size: 0.8em;">🆓 免费</span>' : ''}</h4>
+                            <p>${factor.description}</p>
+                            <p><strong>${factor.performance}</strong></p>
+                            <div style="margin-top: 10px; color: #667eea; font-size: 0.9em;">
+                                <span>📊 ${actionText} →</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                // 添加悬停效果
+                document.querySelectorAll('.factor-card').forEach(card => {
+                    card.addEventListener('mouseenter', () => {
+                        card.style.transform = 'translateY(-5px)';
+                        card.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.15)';
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        card.style.transform = 'translateY(0)';
+                        card.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.1)';
+                    });
+                });
+                
+            } catch (error) {
+                console.error('加载因子列表失败:', error);
+            }
+        }
+
+        async function viewFactorDetail(factorId, factorName, isFree = false) {
+            try {
+                showLoading(true);
+                showMessage(`正在加载 ${factorName} 的详细分析...`, 'info');
+                
+                // 如果是免费示例因子，直接从本地加载
+                if (isFree && factorId === 'directional_volatility_20d_rebalance10d_report_20250920') {
+                    const response = await fetch(`../reports/${factorId}.html`);
+                    if (response.ok) {
+                        const content = await response.text();
+                        showFactorDetailModal(factorName, content);
+                        showMessage(`${factorName} 详情加载成功!`, 'success');
+                        return;
+                    }
+                }
+                
+                // 通过后端API获取公开内容
+                const response = await fetch(`/api/factors/${factorId}/public`);
+                
+                if (response.ok) {
+                    const content = await response.text();
+                    showFactorDetailModal(factorName, content);
+                    showMessage(`${factorName} 详情加载成功!`, 'success');
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+            } catch (error) {
+                console.error('加载因子详情失败:', error);
+                showMessage(`加载失败: ${error.message}`, 'error');
+                
+                // 如果API失败，显示错误信息
+                showFactorDetailModal(factorName, `
+                    <div style="padding: 20px; text-align: center;">
+                        <h3>❌ 加载失败</h3>
+                        <p>无法加载 ${factorName} 的详细分析报告。</p>
+                        <p>错误信息: ${error.message}</p>
+                        <p>请确保后端服务正在运行。</p>
+                    </div>
+                `);
+            } finally {
+                showLoading(false);
+            }
+        }
+        // 修复后的 showFactorDetailModal 函数
+        function showFactorDetailModal(title, content) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                z-index: 1000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            `;
+            
+            modal.innerHTML = `
+                <div style="
+                    background: white;
+                    width: 90%;
+                    height: 90%;
+                    border-radius: 15px;
+                    display: flex;
+                    flex-direction: column;
+                    overflow: hidden;
+                ">
+                    <div style="
+                        padding: 20px;
+                        background: linear-gradient(45deg, #667eea, #764ba2);
+                        color: white;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                    ">
+                        <h3>${title}</h3>
+                        <button onclick="this.closest('.modal').remove()" style="
+                            background: none;
+                            border: none;
+                            color: white;
+                            font-size: 24px;
+                            cursor: pointer;
+                        ">&times;</button>
+                    </div>
+                    <div id="modal-content" style="
+                        flex: 1;
+                        overflow: auto;
+                        padding: 20px;
+                    ">
+                        ${content}
+                    </div>
+                </div>
+            `;
+            
+            modal.className = 'modal';
+            document.body.appendChild(modal);
+            
+            // 如果是免费示例，移除任何可能的付费内容
+            if (title.includes('免费示例')) {
+                setTimeout(() => {
+                    // 移除任何包含付费内容的元素
+                    const paywallElements = modal.querySelectorAll('[class*="paywall"], [class*="付费"], [id*="paywall"], [id*="付费"]');
+                    paywallElements.forEach(el => el.remove());
+                    
+                    // 移除任何包含付费相关文本的元素
+                    const allElements = modal.querySelectorAll('*');
+                    allElements.forEach(el => {
+                        if (el.textContent && (
+                            el.textContent.includes('付费内容') ||
+                            el.textContent.includes('USDC') ||
+                            el.textContent.includes('Web3钱包') ||
+                            el.textContent.includes('解锁') ||
+                            el.textContent.includes('支付')
+                        )) {
+                            el.remove();
+                        }
+                    });
+                }, 100);
+            }
+            
+            // 执行插入内容中的JavaScript代码
+            setTimeout(() => {
+                const scripts = modal.querySelectorAll('script');
+                scripts.forEach(script => {
+                    try {
+                        if (script.src) {
+                            // 如果是外部脚本，动态加载
+                            const newScript = document.createElement('script');
+                            newScript.src = script.src;
+                            newScript.onload = () => {
+                                console.log('外部脚本加载成功:', script.src);
+                            };
+                            document.head.appendChild(newScript);
+                        } else if (script.textContent.trim()) {
+                            // 如果是内联脚本，直接执行
+                            console.log('执行内联脚本...');
+                            eval(script.textContent);
+                        }
+                    } catch (error) {
+                        console.error('执行脚本时出错:', error);
+                    }
+                });
+            }, 200);
+            
+            // 点击背景关闭模态窗口
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
